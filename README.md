@@ -289,13 +289,18 @@ Setup on Ubuntu or Debian, as a user with `sudo`:
 
    Logs: `journalctl -u mapbox-interactive -f`.
 
-4. **Get a certificate.** Point the domain's DNS at the server first. Do this
-   before installing the site, which refers to the certificate files. Certbot
-   renews the certificate on its own.
+4. **Get a certificate.** First point the domain's DNS at the server, for both
+   `example.com` and `www.example.com`. Do this before installing the site,
+   which refers to the certificate files. The certificate covers both names,
+   since the site redirects `www` to the main address. Certbot renews it on its
+   own.
 
    ```bash
-   sudo certbot certonly --nginx -d example.com
+   sudo certbot certonly --nginx -d example.com -d www.example.com
    ```
+
+   To add `www` to an existing certificate, run the same command with
+   `--expand`.
 
 5. **Install the nginx site.** Replace `example.com` with your domain in
    `/etc/nginx/conf.d/mapbox-interactive.conf`, then test and reload:
@@ -317,8 +322,18 @@ Setup on Ubuntu or Debian, as a user with `sudo`:
    sudo nginx -t && sudo systemctl reload nginx
    ```
 
+   Optionally, remove nginx's default site, which shows its welcome page to
+   anyone visiting the server's IP address. This removes only a link; the file
+   stays in `/etc/nginx/sites-available/`.
+
+   ```bash
+   sudo rm /etc/nginx/sites-enabled/default && sudo systemctl reload nginx
+   ```
+
 ### What the nginx site does
 
+- **Serves the app at one address:** `http://` and `www` redirect to
+  `https://example.com`.
 - **Rate limits per client IP.**
   - Tiles, styles and fonts: 10 requests/s with bursts of 300, because panning
     loads many tiles at once.

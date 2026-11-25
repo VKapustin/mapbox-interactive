@@ -2,7 +2,7 @@
 # Mapbox responses. See "Deploying to a VPS" in the README.
 #
 # Copy to /etc/nginx/conf.d/mapbox-interactive.conf (it's included inside the
-# http block there), replace example.com with your domain, then:
+# http block there), replace example.com with your domain everywhere, then:
 #   sudo nginx -t && sudo systemctl reload nginx
 
 # Rate limits, one counter per client IP. nginx is the first thing every request
@@ -34,12 +34,27 @@ upstream next_app {
     keepalive 32;
 }
 
+# HTTP, and the www address, redirect to https://example.com: one address for
+# the app, so browsers and search engines don't treat www as a separate site.
 server {
     listen 80;
     listen [::]:80;
-    server_name example.com;
+    server_name example.com www.example.com;
 
-    return 301 https://$host$request_uri;
+    return 301 https://example.com$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name www.example.com;
+
+    # The certificate covers both names (see the README).
+    ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+
+    return 301 https://example.com$request_uri;
 }
 
 server {
